@@ -7,6 +7,7 @@ A role-based financial records management backend built with Node.js, Express, T
 ## Table of Contents
 
 - [Quick Start](#quick-start)
+- [Frontend Dashboard](#frontend-dashboard)
 - [Architecture](#architecture)
 - [Roles & Permissions](#roles--permissions)
 - [API Reference](#api-reference)
@@ -67,6 +68,40 @@ npm run dev
 | Admin   | admin@finance.dev       | Password123!  |
 | Analyst | analyst@finance.dev     | Password123!  |
 | Viewer  | viewer@finance.dev      | Password123!  |
+
+---
+
+## Frontend Dashboard
+
+A standalone HTML dashboard is included at `frontend/finance-os.html`. It requires no build tools, frameworks, or dependencies — just open it in your browser while the API is running.
+
+### Features
+
+| Section | What it does |
+|---------|-------------|
+| **Auth** | Sign in, register with role selector, sign out, sign out all devices |
+| **Dashboard** | Summary cards, monthly trends chart, category doughnut chart, category breakdown table, recent activity feed |
+| **Records** | Paginated table, filters (type, category, date range), add/edit/delete with role-aware UI |
+| **Users** | Full user list, create user, edit name/email/role/status, delete (Admin only) |
+| **My Profile** | Account details, sign out all devices |
+
+### Role-based UI
+
+The frontend enforces the same RBAC rules as the API:
+
+- **Viewers** — read-only, no add/edit/delete buttons
+- **Analysts** — can add and edit their own records, cannot delete
+- **Admins** — full access including user management and record deletion
+
+### Usage
+
+```
+1. Open frontend/finance-os.html in your browser
+2. Sign in with any seeded credential (or register a new account)
+3. The app connects to http://localhost:3000 by default
+```
+
+> To point the frontend at a different API URL, change the `const API = '...'` line at the top of the script block in `finance-os.html`.
 
 ---
 
@@ -247,6 +282,8 @@ src/
 │   └── dashboard.test.ts  # Aggregation correctness, trend ordering
 ├── app.ts                 # Express app setup
 └── server.ts              # HTTP server + graceful shutdown
+frontend/
+└── finance-os.html        # Standalone HTML dashboard (no build tools needed)
 prisma/
 ├── schema.prisma          # DB schema with indexes
 └── seed.ts                # Test data seeder
@@ -341,16 +378,18 @@ Tests use a real PostgreSQL database (same as development, different DB name in 
 
 1. **Multi-tenancy** — Add `organizationId` to users and records. Scope all queries to the authenticated user's org.
 
-2. **Background jobs** — Precompute dashboard summaries on a cron rather than on-demand + cache. Useful when records table grows large.
+2. **PII masking** — Mask or redact personally identifiable information (names, emails, notes) in API responses for lower-privileged roles, audit logs, and any data exported to external systems. Implement a field-level masking layer in the serialization step so PII never leaks into logs, caches, or cross-tenant views.
 
-3. **Redis pub/sub cache invalidation** — In a multi-instance deployment, cache invalidation needs to propagate across all instances via Redis pub/sub.
+3. **Background jobs** — Precompute dashboard summaries on a cron rather than on-demand + cache. Useful when records table grows large.
 
-4. **Pagination cursors** — Replace page-based pagination with cursor-based for large datasets (avoids offset performance degradation).
+4. **Redis pub/sub cache invalidation** — In a multi-instance deployment, cache invalidation needs to propagate across all instances via Redis pub/sub.
 
-5. **CSV/Excel export** — Export filtered records as CSV. Useful for analyst reporting workflows.
+5. **Pagination cursors** — Replace page-based pagination with cursor-based for large datasets (avoids offset performance degradation).
 
-6. **Email notifications** — Alert on suspicious activity (e.g., unusually large expense, login from new IP).
+6. **CSV/Excel export** — Export filtered records as CSV. Useful for analyst reporting workflows.
 
-7. **Field-level encryption** — Encrypt sensitive fields (amount, notes) at rest for regulated industries.
+7. **Email notifications** — Alert on suspicious activity (e.g., unusually large expense, login from new IP).
 
-8. **OpenTelemetry tracing** — Add distributed tracing for visibility into slow DB queries and cache misses.
+8. **Field-level encryption** — Encrypt sensitive fields (amount, notes) at rest for regulated industries.
+
+9. **OpenTelemetry tracing** — Add distributed tracing for visibility into slow DB queries and cache misses.
