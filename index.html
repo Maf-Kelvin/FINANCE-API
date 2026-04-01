@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance OS</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg: #08080e;
+  --surface: #0f0f18;
+  --surface2: #171722;
+  --surface3: #1e1e2e;
+  --border: #ffffff0a;
+  --border2: #ffffff14;
+  --accent: #c8f05a;
+  --accent2: #7c6af7;
+  --accent3: #f05a7e;
+  --text: #eeeef5;
+  --muted: #5a5a72;
+  --muted2: #8888a0;
+  --income: #c8f05a;
+  --expense: #f05a7e;
+  --sidebar-w: 220px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── AUTH ── */
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+#auth-screen::before{content:'';position:absolute;width:700px;height:700px;background:radial-gradient(circle,#c8f05a12 0%,transparent 65%);top:-200px;left:-200px;animation:glow 7s ease-in-out infinite;}
+#auth-screen::after{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,#7c6af712 0%,transparent 65%);bottom:-200px;right:-200px;animation:glow 7s ease-in-out infinite reverse;}
+@keyframes glow{0%,100%{transform:scale(1);opacity:.6;}50%{transform:scale(1.15);opacity:1;}}
+.auth-card{background:var(--surface);border:1px solid var(--border2);border-radius:24px;padding:44px;width:440px;position:relative;z-index:1;animation:rise .6s cubic-bezier(.16,1,.3,1);}
+@keyframes rise{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+.auth-brand{font-size:11px;font-family:'DM Mono',monospace;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;}
+.auth-title{font-size:30px;font-weight:800;line-height:1.1;margin-bottom:6px;}
+.auth-title span{color:var(--accent);}
+.auth-sub{color:var(--muted2);font-size:13px;margin-bottom:28px;font-family:'DM Mono',monospace;}
+.tabs{display:flex;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:28px;gap:4px;}
+.tab-btn{flex:1;background:transparent;border:none;border-radius:7px;padding:9px;color:var(--muted2);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;}
+.tab-btn.active{background:var(--surface3);color:var(--text);}
+.panel{display:none;}.panel.active{display:block;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);margin-bottom:6px;font-family:'DM Mono',monospace;}
+.field input,.field select{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:13px 14px;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;outline:none;transition:border-color .2s;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a5a72' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;}
+.field select option{background:var(--surface2);}
+.btn{width:100%;border:none;border-radius:10px;padding:14px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.3px;}
+.btn-accent{background:var(--accent);color:#08080e;margin-top:6px;}
+.btn-accent:hover{background:#d4f56a;transform:translateY(-1px);}
+.btn-accent:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.msg{border-radius:8px;padding:11px 14px;font-size:12px;font-family:'DM Mono',monospace;margin-top:14px;display:none;}
+.msg.err{background:#f05a7e18;border:1px solid #f05a7e40;color:var(--expense);}
+.msg.ok{background:#c8f05a18;border:1px solid #c8f05a40;color:var(--accent);}
+
+/* ── APP SHELL ── */
+#app{display:none;height:100vh;flex-direction:row;}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.sidebar-brand{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.sidebar-brand-name{font-size:11px;font-family:'DM Mono',monospace;color:var(--accent);letter-spacing:3px;text-transform:uppercase;}
+.sidebar-user{padding:14px 18px;border-bottom:1px solid var(--border);}
+.sidebar-user-name{font-size:13px;font-weight:700;margin-bottom:2px;}
+.sidebar-user-role{font-size:10px;font-family:'DM Mono',monospace;color:var(--accent);letter-spacing:2px;}
+.nav-section{padding:14px 12px 4px;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:8px;margin:1px 8px;cursor:pointer;transition:all .15s;color:var(--muted2);font-size:13px;font-weight:600;border:none;background:transparent;width:calc(100% - 16px);text-align:left;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:var(--surface3);color:var(--accent);}
+.nav-item .icon{font-size:15px;width:18px;text-align:center;}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border);}
+.btn-sm{background:transparent;border:1px solid var(--border2);border-radius:8px;padding:8px 14px;color:var(--muted2);font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;transition:all .2s;width:100%;}
+.btn-sm:hover{border-color:var(--expense);color:var(--expense);}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.page{display:none;padding:28px 32px;flex:1;animation:fadeUp .3s ease;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.page-title{font-size:22px;font-weight:800;}
+.page-sub{font-size:12px;color:var(--muted2);font-family:'DM Mono',monospace;margin-top:2px;}
+
+/* ── CARDS ── */
+.cards-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden;}
+.stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat-card.inc::after{background:var(--income);}
+.stat-card.exp::after{background:var(--expense);}
+.stat-card.net::after{background:var(--accent2);}
+.stat-card.rec::after{background:var(--muted);}
+.stat-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:10px;}
+.stat-val{font-size:28px;font-weight:800;line-height:1;}
+.stat-val.inc{color:var(--income);}
+.stat-val.exp{color:var(--expense);}
+.stat-val.net{color:var(--accent2);}
+.stat-sub{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:4px;}
+
+/* ── CHARTS ── */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:24px;}
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;}
+.chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.chart-title{font-size:15px;font-weight:700;}
+.chip{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted2);background:var(--surface2);padding:4px 10px;border-radius:6px;}
+
+/* ── TABLE ── */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.tbl-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border);}
+.tbl-title{font-size:15px;font-weight:700;}
+.tbl-actions{display:flex;gap:8px;align-items:center;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;font-weight:400;text-align:left;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--surface2);}
+td{padding:13px 20px;font-size:13px;border-bottom:1px solid var(--border);color:var(--muted2);font-family:'DM Mono',monospace;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--surface2);}
+td.bold{color:var(--text);font-weight:500;}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;letter-spacing:1px;font-family:'DM Mono',monospace;}
+.badge.INCOME,.badge.ANALYST{background:#c8f05a18;color:var(--income);}
+.badge.EXPENSE{background:#f05a7e18;color:var(--expense);}
+.badge.ADMIN{background:#7c6af718;color:var(--accent2);}
+.badge.VIEWER{background:#ffffff10;color:var(--muted2);}
+.badge.ACTIVE{background:#c8f05a18;color:var(--income);}
+.badge.INACTIVE{background:#f05a7e18;color:var(--expense);}
+
+/* ── ACTION BTNS ── */
+.act-btn{background:transparent;border:1px solid var(--border2);border-radius:6px;padding:4px 10px;font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;transition:all .15s;color:var(--muted2);}
+.act-btn:hover{border-color:var(--accent2);color:var(--accent2);}
+.act-btn.danger:hover{border-color:var(--expense);color:var(--expense);}
+.act-btn.ok:hover{border-color:var(--income);color:var(--income);}
+.icon-btn{background:var(--accent);border:none;border-radius:8px;padding:8px 16px;color:#08080e;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.icon-btn:hover{background:#d4f56a;}
+.icon-btn.ghost{background:transparent;border:1px solid var(--border2);color:var(--muted2);}
+.icon-btn.ghost:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:#00000080;backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:32px;width:460px;max-width:95vw;max-height:90vh;overflow-y:auto;animation:rise .3s cubic-bezier(.16,1,.3,1);}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:6px;}
+.modal-sub{font-size:12px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:24px;}
+.modal-footer{display:flex;gap:10px;margin-top:20px;}
+.modal-footer .btn{margin-top:0;}
+.btn-cancel{background:transparent;border:1px solid var(--border2);color:var(--muted2);}
+.btn-cancel:hover{border-color:var(--expense);color:var(--expense);}
+
+/* ── RECENT ACTIVITY ── */
+.activity-item{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--border);}
+.activity-item:last-child{border-bottom:none;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.dot.INCOME{background:var(--income);box-shadow:0 0 6px var(--income);}
+.dot.EXPENSE{background:var(--expense);box-shadow:0 0 6px var(--expense);}
+.ai-info{flex:1;min-width:0;}
+.ai-cat{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ai-meta{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px;}
+.ai-amt{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;white-space:nowrap;}
+.ai-amt.INCOME{color:var(--income);}
+.ai-amt.EXPENSE{color:var(--expense);}
+
+/* ── LOADING / EMPTY ── */
+.loader{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;gap:10px;}
+.spin{width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;}
+
+/* ── PAGINATION ── */
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--border);font-family:'DM Mono',monospace;font-size:12px;color:var(--muted2);}
+.pg-btns{display:flex;gap:6px;}
+.pg-btn{background:transparent;border:1px solid var(--border2);border-radius:6px;padding:5px 12px;color:var(--muted2);font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;transition:all .15s;}
+.pg-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+.pg-btn:disabled{opacity:.3;cursor:not-allowed;}
+
+/* ── FILTERS ── */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.filter-input{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;transition:border-color .2s;}
+.filter-input:focus{border-color:var(--accent);}
+.filter-select{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;cursor:pointer;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%235a5a72' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;}
+.filter-select option{background:var(--surface2);}
+
+@media(max-width:900px){
+  .cards-row{grid-template-columns:repeat(2,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+  .sidebar{width:56px;}
+  .sidebar-brand-name,.sidebar-user-name,.sidebar-user-role,.nav-section,.nav-item span{display:none;}
+  .nav-item{justify-content:center;padding:10px;}
+  .page{padding:16px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH SCREEN ══ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-brand">Finance OS</div>
+    <h1 class="auth-title">Welcome<br><span>back</span></h1>
+    <p class="auth-sub">role-based financial records system</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchAuth('login')">Sign In</button>
+      <button class="tab-btn" onclick="switchAuth('register')">Register</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="panel active" id="p-login">
+      <div class="field"><label>Email</label><input type="email" id="l-email" placeholder="admin@finance.dev"/></div>
+      <div class="field"><label>Password</label><input type="password" id="l-pass" placeholder="••••••••"/></div>
+      <button class="btn btn-accent" id="login-btn" onclick="doLogin()">Sign in</button>
+      <div class="msg err" id="login-err"></div>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="panel" id="p-register">
+      <div class="field"><label>Full name</label><input type="text" id="r-name" placeholder="Jane Doe"/></div>
+      <div class="field"><label>Email</label><input type="email" id="r-email" placeholder="jane@finance.dev"/></div>
+      <div class="field"><label>Password</label><input type="password" id="r-pass" placeholder="Password123!"/></div>
+      <div class="field">
+        <label>Role</label>
+        <select id="r-role">
+          <option value="VIEWER">VIEWER — read only</option>
+          <option value="ANALYST">ANALYST — read & write records</option>
+          <option value="ADMIN">ADMIN — full access</option>
+        </select>
+      </div>
+      <button class="btn btn-accent" id="reg-btn" onclick="doRegister()">Create account</button>
+      <div class="msg err" id="reg-err"></div>
+      <div class="msg ok" id="reg-ok"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-brand"><div class="sidebar-brand-name">Finance OS</div></div>
+    <div class="sidebar-user">
+      <div class="sidebar-user-name" id="sb-name">—</div>
+      <div class="sidebar-user-role" id="sb-role">—</div>
+    </div>
+
+    <div class="nav-section">Analytics</div>
+    <button class="nav-item active" onclick="nav('dashboard')"><span class="icon">📊</span><span>Dashboard</span></button>
+
+    <div class="nav-section">Records</div>
+    <button class="nav-item" onclick="nav('records')"><span class="icon">📋</span><span>Records</span></button>
+
+    <div class="nav-section">Users</div>
+    <button class="nav-item" onclick="nav('users')" id="nav-users"><span class="icon">👥</span><span>Users</span></button>
+
+    <div class="nav-section">Account</div>
+    <button class="nav-item" onclick="nav('profile')"><span class="icon">👤</span><span>My Profile</span></button>
+
+    <div class="sidebar-footer">
+      <button class="btn-sm" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ── DASHBOARD PAGE ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">financial overview · all time</div>
+        </div>
+        <button class="icon-btn ghost" onclick="loadDashboard()">↻ Refresh</button>
+      </div>
+
+      <div class="cards-row" id="summary-cards"><div class="loader"><div class="spin"></div>loading...</div></div>
+
+      <div class="charts-row">
+        <div class="chart-box">
+          <div class="chart-head"><div class="chart-title">Monthly Trends</div><div class="chip">income vs expense</div></div>
+          <canvas id="monthly-chart" height="110"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="chart-head"><div class="chart-title">By Category</div><div class="chip">income split</div></div>
+          <canvas id="category-chart" height="200"></canvas>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="tbl-wrap">
+          <div class="tbl-head"><div class="tbl-title">Category Breakdown</div></div>
+          <div id="cat-table"><div class="loader"><div class="spin"></div>loading...</div></div>
+        </div>
+        <div class="tbl-wrap">
+          <div class="tbl-head"><div class="tbl-title">Recent Activity</div></div>
+          <div id="recent-list" style="padding:0 20px;"><div class="loader"><div class="spin"></div>loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RECORDS PAGE ── -->
+    <div class="page" id="page-records">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Records</div>
+          <div class="page-sub">financial transactions</div>
+        </div>
+        <button class="icon-btn" onclick="openModal('modal-add-record')" id="btn-add-record">+ Add Record</button>
+      </div>
+
+      <div class="filters">
+        <select class="filter-select" id="f-type" onchange="loadRecords(1)">
+          <option value="">All Types</option>
+          <option value="INCOME">INCOME</option>
+          <option value="EXPENSE">EXPENSE</option>
+        </select>
+        <input class="filter-input" id="f-category" placeholder="Category..." oninput="loadRecords(1)" style="width:150px;"/>
+        <input class="filter-input" id="f-from" type="date" onchange="loadRecords(1)" title="Date from"/>
+        <input class="filter-input" id="f-to" type="date" onchange="loadRecords(1)" title="Date to"/>
+        <button class="icon-btn ghost" onclick="clearFilters()">✕ Clear</button>
+      </div>
+
+      <div class="tbl-wrap">
+        <div id="records-table"><div class="loader"><div class="spin"></div>loading...</div></div>
+        <div class="pagination" id="records-pagination" style="display:none;">
+          <span id="pg-info"></span>
+          <div class="pg-btns">
+            <button class="pg-btn" id="pg-prev" onclick="loadRecords(currentPage-1)">← Prev</button>
+            <button class="pg-btn" id="pg-next" onclick="loadRecords(currentPage+1)">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── USERS PAGE ── -->
+    <div class="page" id="page-users">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Users</div>
+          <div class="page-sub">user management · admin only</div>
+        </div>
+        <button class="icon-btn" onclick="openModal('modal-add-user')">+ Add User</button>
+      </div>
+      <div class="tbl-wrap">
+        <div id="users-table"><div class="loader"><div class="spin"></div>loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ── PROFILE PAGE ── -->
+    <div class="page" id="page-profile">
+      <div class="page-header">
+        <div>
+          <div class="page-title">My Profile</div>
+          <div class="page-sub">account details & tokens</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="tbl-wrap" style="padding:24px;">
+          <div class="tbl-title" style="margin-bottom:20px;">Account Info</div>
+          <div id="profile-info"><div class="loader"><div class="spin"></div>loading...</div></div>
+        </div>
+        <div class="tbl-wrap" style="padding:24px;">
+          <div class="tbl-title" style="margin-bottom:20px;">Token Management</div>
+          <p style="font-size:12px;color:var(--muted2);font-family:'DM Mono',monospace;margin-bottom:16px;">Sign out from all devices at once. This invalidates all active sessions.</p>
+          <button class="icon-btn" style="background:var(--expense);color:#fff;width:100%;border-radius:10px;padding:12px;" onclick="logoutAll()">Sign out all devices</button>
+          <div class="msg err" id="logout-all-msg" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<!-- ══ MODALS ══ -->
+
+<!-- Add Record -->
+<div class="overlay" id="modal-add-record">
+  <div class="modal">
+    <div class="modal-title">New Record</div>
+    <div class="modal-sub">add a financial transaction</div>
+    <div class="field"><label>Amount (USD)</label><input type="number" id="ar-amount" placeholder="1500" min="0.01" step="0.01"/></div>
+    <div class="field"><label>Type</label>
+      <select id="ar-type"><option value="INCOME">INCOME</option><option value="EXPENSE">EXPENSE</option></select>
+    </div>
+    <div class="field"><label>Category</label><input type="text" id="ar-category" placeholder="Salary, Rent, Food..."/></div>
+    <div class="field"><label>Date</label><input type="date" id="ar-date"/></div>
+    <div class="field"><label>Notes (optional)</label><input type="text" id="ar-notes" placeholder="Additional notes..."/></div>
+    <div class="msg err" id="ar-err"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-add-record')">Cancel</button>
+      <button class="btn btn-accent" onclick="submitRecord()">Add Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Record -->
+<div class="overlay" id="modal-edit-record">
+  <div class="modal">
+    <div class="modal-title">Edit Record</div>
+    <div class="modal-sub">update transaction details</div>
+    <input type="hidden" id="er-id"/>
+    <div class="field"><label>Amount (USD)</label><input type="number" id="er-amount" min="0.01" step="0.01"/></div>
+    <div class="field"><label>Type</label>
+      <select id="er-type"><option value="INCOME">INCOME</option><option value="EXPENSE">EXPENSE</option></select>
+    </div>
+    <div class="field"><label>Category</label><input type="text" id="er-category"/></div>
+    <div class="field"><label>Date</label><input type="date" id="er-date"/></div>
+    <div class="field"><label>Notes</label><input type="text" id="er-notes"/></div>
+    <div class="msg err" id="er-err"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-edit-record')">Cancel</button>
+      <button class="btn btn-accent" onclick="submitEditRecord()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add User -->
+<div class="overlay" id="modal-add-user">
+  <div class="modal">
+    <div class="modal-title">New User</div>
+    <div class="modal-sub">create a user account</div>
+    <div class="field"><label>Full name</label><input type="text" id="au-name" placeholder="Jane Doe"/></div>
+    <div class="field"><label>Email</label><input type="email" id="au-email" placeholder="jane@finance.dev"/></div>
+    <div class="field"><label>Password</label><input type="password" id="au-pass" placeholder="Password123!"/></div>
+    <div class="field"><label>Role</label>
+      <select id="au-role">
+        <option value="VIEWER">VIEWER</option>
+        <option value="ANALYST">ANALYST</option>
+        <option value="ADMIN">ADMIN</option>
+      </select>
+    </div>
+    <div class="msg err" id="au-err"></div>
+    <div class="msg ok" id="au-ok"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-add-user')">Cancel</button>
+      <button class="btn btn-accent" onclick="submitAddUser()">Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit User -->
+<div class="overlay" id="modal-edit-user">
+  <div class="modal">
+    <div class="modal-title">Edit User</div>
+    <div class="modal-sub">update user details</div>
+    <input type="hidden" id="eu-id"/>
+    <div class="field"><label>Full name</label><input type="text" id="eu-name"/></div>
+    <div class="field"><label>Email</label><input type="email" id="eu-email"/></div>
+    <div class="field"><label>Role</label>
+      <select id="eu-role">
+        <option value="VIEWER">VIEWER</option>
+        <option value="ANALYST">ANALYST</option>
+        <option value="ADMIN">ADMIN</option>
+      </select>
+    </div>
+    <div class="field"><label>Status</label>
+      <select id="eu-status">
+        <option value="ACTIVE">ACTIVE</option>
+        <option value="INACTIVE">INACTIVE</option>
+      </select>
+    </div>
+    <div class="msg err" id="eu-err"></div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-edit-user')">Cancel</button>
+      <button class="btn btn-accent" onclick="submitEditUser()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="overlay" id="modal-confirm">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-title">Confirm Delete</div>
+    <div class="modal-sub" id="confirm-msg">Are you sure? This action cannot be undone.</div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal('modal-confirm')">Cancel</button>
+      <button class="btn btn-accent" style="background:var(--expense);color:#fff;" onclick="confirmAction()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000/api';
+let token = localStorage.getItem('fin_token');
+let me = JSON.parse(localStorage.getItem('fin_me') || 'null');
+let monthlyChart, categoryChart;
+let currentPage = 1, totalPages = 1;
+let pendingConfirm = null;
+
+// ══ AUTH ══════════════════════════════════════════════════════════════════════
+
+function switchAuth(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (tab==='login'&&i===0)||(tab==='register'&&i===1)));
+  document.getElementById('p-login').classList.toggle('active', tab==='login');
+  document.getElementById('p-register').classList.toggle('active', tab==='register');
+  document.querySelector('.auth-title').innerHTML = tab==='login' ? 'Welcome<br><span>back</span>' : 'Create<br><span>account</span>';
+  ['login-err','reg-err','reg-ok'].forEach(id => { document.getElementById(id).style.display='none'; });
+}
+
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass = document.getElementById('l-pass').value;
+  const btn = document.getElementById('login-btn');
+  const err = document.getElementById('login-err');
+  err.style.display='none';
+  if (!email||!pass) return showMsg('login-err','Please enter email and password');
+  btn.disabled=true; btn.textContent='Signing in...';
+  try {
+    const r = await fetch(`${API}/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error||'Login failed');
+    token = d.data.accessToken;
+    me = d.data.user;
+    localStorage.setItem('fin_token', token);
+    localStorage.setItem('fin_me', JSON.stringify(me));
+    startApp();
+  } catch(e) {
+    showMsg('login-err', e.message);
+    btn.disabled=false; btn.textContent='Sign in';
+  }
+}
+
+async function doRegister() {
+  const name=document.getElementById('r-name').value.trim();
+  const email=document.getElementById('r-email').value.trim();
+  const pass=document.getElementById('r-pass').value;
+  const role=document.getElementById('r-role').value;
+  const btn=document.getElementById('reg-btn');
+  ['reg-err','reg-ok'].forEach(id=>document.getElementById(id).style.display='none');
+  if (!name||!email||!pass) return showMsg('reg-err','Please fill all fields');
+  btn.disabled=true; btn.textContent='Creating...';
+  try {
+    const r = await fetch(`${API}/auth/register`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass,role})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error||'Registration failed');
+    showMsg('reg-ok',`✓ Account created as ${d.data.user.role}. You can now sign in.`);
+    setTimeout(()=>{ document.getElementById('l-email').value=email; switchAuth('login'); }, 2000);
+  } catch(e) { showMsg('reg-err', e.message); }
+  finally { btn.disabled=false; btn.textContent='Create account'; }
+}
+
+function doLogout() {
+  localStorage.removeItem('fin_token'); localStorage.removeItem('fin_me');
+  token=null; me=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  document.getElementById('l-email').value=''; document.getElementById('l-pass').value='';
+  document.getElementById('login-err').style.display='none';
+  document.getElementById('login-btn').disabled=false; document.getElementById('login-btn').textContent='Sign in';
+  switchAuth('login');
+}
+
+async function logoutAll() {
+  try {
+    const r = await api('POST','/auth/logout-all');
+    showMsg('logout-all-msg','✓ Signed out from all devices');
+    setTimeout(doLogout, 1500);
+  } catch(e) { showMsg('logout-all-msg', e.message); }
+}
+
+function startApp() {
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  document.getElementById('sb-name').textContent = me?.name||'—';
+  document.getElementById('sb-role').textContent = me?.role||'—';
+  // Hide users nav for non-admin
+  if (me?.role !== 'ADMIN') document.getElementById('nav-users').style.display='none';
+  // Hide add record for viewers
+  if (me?.role === 'VIEWER') { const b=document.getElementById('btn-add-record'); if(b) b.style.display='none'; }
+  nav('dashboard');
+}
+
+// ══ NAVIGATION ════════════════════════════════════════════════════════════════
+
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelector(`.nav-item[onclick="nav('${page}')"]`)?.classList.add('active');
+  if (page==='dashboard') loadDashboard();
+  if (page==='records') loadRecords(1);
+  if (page==='users') loadUsers();
+  if (page==='profile') loadProfile();
+}
+
+// ══ API HELPER ════════════════════════════════════════════════════════════════
+
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type':'application/json', Authorization:`Bearer ${token}` } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API+path, opts);
+  if (r.status===401) { doLogout(); throw new Error('Session expired'); }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error||'Request failed');
+  return d.data;
+}
+
+// ══ DASHBOARD ═════════════════════════════════════════════════════════════════
+
+async function loadDashboard() {
+  await Promise.all([loadSummary(), loadMonthlyTrends(), loadCategoryData(), loadRecent()]);
+}
+
+async function loadSummary() {
+  try {
+    const d = await api('GET','/dashboard/summary');
+    document.getElementById('summary-cards').innerHTML = `
+      <div class="stat-card inc"><div class="stat-label">Total Income</div><div class="stat-val inc">${fmt(d.totalIncome)}</div><div class="stat-sub">all time</div></div>
+      <div class="stat-card exp"><div class="stat-label">Total Expenses</div><div class="stat-val exp">${fmt(d.totalExpenses)}</div><div class="stat-sub">all time</div></div>
+      <div class="stat-card net"><div class="stat-label">Net Balance</div><div class="stat-val net">${fmt(d.netBalance)}</div><div class="stat-sub">${d.netBalance>=0?'▲ positive':'▼ negative'}</div></div>
+      <div class="stat-card rec"><div class="stat-label">Total Records</div><div class="stat-val" style="color:var(--text)">${d.totalRecords}</div><div class="stat-sub">transactions</div></div>
+    `;
+  } catch(e) { document.getElementById('summary-cards').innerHTML=`<div class="loader">Failed to load</div>`; }
+}
+
+async function loadMonthlyTrends() {
+  try {
+    const data = await api('GET','/dashboard/trends/monthly');
+    if (monthlyChart) monthlyChart.destroy();
+    monthlyChart = new Chart(document.getElementById('monthly-chart'),{
+      type:'bar',
+      data:{labels:data.map(d=>d.month),datasets:[
+        {label:'Income',data:data.map(d=>d.income),backgroundColor:'#c8f05a28',borderColor:'#c8f05a',borderWidth:2,borderRadius:5},
+        {label:'Expense',data:data.map(d=>d.expense),backgroundColor:'#f05a7e28',borderColor:'#f05a7e',borderWidth:2,borderRadius:5},
+      ]},
+      options:{responsive:true,plugins:{legend:{labels:{color:'#5a5a72',font:{family:'DM Mono',size:11}}},tooltip:{backgroundColor:'#171722',titleColor:'#eeeef5',bodyColor:'#5a5a72'}},scales:{x:{grid:{color:'#ffffff06'},ticks:{color:'#5a5a72',font:{family:'DM Mono',size:10}}},y:{grid:{color:'#ffffff06'},ticks:{color:'#5a5a72',font:{family:'DM Mono',size:10},callback:v=>'$'+v.toLocaleString()}}}}
+    });
+  } catch(e) { console.error(e); }
+}
+
+async function loadCategoryData() {
+  try {
+    const data = await api('GET','/dashboard/by-category');
+    const inc = data.filter(d=>d.type==='INCOME');
+    const colors=['#c8f05a','#7c6af7','#f05a7e','#5af0c8','#f0c85a','#5a7ef0','#f07c5a'];
+    if (categoryChart) categoryChart.destroy();
+    categoryChart = new Chart(document.getElementById('category-chart'),{
+      type:'doughnut',
+      data:{labels:inc.map(d=>d.category),datasets:[{data:inc.map(d=>d.total),backgroundColor:colors.map(c=>c+'38'),borderColor:colors,borderWidth:2}]},
+      options:{responsive:true,cutout:'70%',plugins:{legend:{position:'bottom',labels:{color:'#5a5a72',font:{family:'DM Mono',size:10},padding:10}},tooltip:{backgroundColor:'#171722',titleColor:'#eeeef5',bodyColor:'#5a5a72'}}}
+    });
+
+    document.getElementById('cat-table').innerHTML = data.length ? `
+      <table><thead><tr><th>Category</th><th>Type</th><th>Total</th><th>Count</th></tr></thead><tbody>
+      ${data.slice(0,8).map(r=>`<tr>
+        <td class="bold">${r.category}</td>
+        <td><span class="badge ${r.type}">${r.type}</span></td>
+        <td style="color:${r.type==='INCOME'?'var(--income)':'var(--expense)'}">${fmt(r.total)}</td>
+        <td>${r.count}</td>
+      </tr>`).join('')}
+      </tbody></table>` : `<div class="empty">No category data</div>`;
+  } catch(e) { console.error(e); }
+}
+
+async function loadRecent() {
+  try {
+    const data = await api('GET','/dashboard/recent?limit=10');
+    document.getElementById('recent-list').innerHTML = data.length ? data.map(r=>`
+      <div class="activity-item">
+        <div class="dot ${r.type}"></div>
+        <div class="ai-info"><div class="ai-cat">${r.category}</div><div class="ai-meta">${r.user?.name||'—'} · ${fmtDate(r.date)}</div></div>
+        <div class="ai-amt ${r.type}">${r.type==='INCOME'?'+':'-'}${fmt(r.amount)}</div>
+      </div>`).join('') : `<div class="empty">No recent activity</div>`;
+  } catch(e) { console.error(e); }
+}
+
+// ══ RECORDS ═══════════════════════════════════════════════════════════════════
+
+async function loadRecords(page=1) {
+  currentPage=page;
+  const type=document.getElementById('f-type').value;
+  const cat=document.getElementById('f-category').value.trim();
+  const from=document.getElementById('f-from').value;
+  const to=document.getElementById('f-to').value;
+  let qs=`?page=${page}&limit=15&sortBy=date&sortOrder=desc`;
+  if (type) qs+=`&type=${type}`;
+  if (cat) qs+=`&category=${encodeURIComponent(cat)}`;
+  if (from) qs+=`&dateFrom=${from}`;
+  if (to) qs+=`&dateTo=${to}`;
+
+  document.getElementById('records-table').innerHTML=`<div class="loader"><div class="spin"></div>loading...</div>`;
+  document.getElementById('records-pagination').style.display='none';
+
+  try {
+    const r = await fetch(API+'/records'+qs,{headers:{Authorization:`Bearer ${token}`}});
+    if (r.status===401){doLogout();return;}
+    const d = await r.json();
+    const rows = d.data; const meta = d.meta;
+    totalPages = meta.totalPages||1;
+
+    if (!rows.length) { document.getElementById('records-table').innerHTML=`<div class="empty">No records found</div>`; return; }
+
+    const canEdit = me?.role==='ANALYST'||me?.role==='ADMIN';
+    const canDelete = me?.role==='ADMIN';
+
+    document.getElementById('records-table').innerHTML=`
+      <table>
+        <thead><tr><th>Date</th><th>Category</th><th>Type</th><th>Amount</th><th>User</th><th>Notes</th>${canEdit?'<th>Actions</th>':''}</tr></thead>
+        <tbody>
+        ${rows.map(r=>`<tr>
+          <td>${fmtDate(r.date)}</td>
+          <td class="bold">${r.category}</td>
+          <td><span class="badge ${r.type}">${r.type}</span></td>
+          <td style="color:${r.type==='INCOME'?'var(--income)':'var(--expense)'};font-weight:600;">${r.type==='INCOME'?'+':'-'}${fmt(r.amount)}</td>
+          <td>${r.user?.name||'—'}</td>
+          <td>${r.notes||'—'}</td>
+          ${canEdit?`<td style="display:flex;gap:6px;">
+            ${(me?.role==='ADMIN'||r.userId===me?.id)?`<button class="act-btn ok" onclick='openEditRecord(${JSON.stringify(r)})'>Edit</button>`:''}
+            ${canDelete?`<button class="act-btn danger" onclick="confirmDelete('record','${r.id}')">Delete</button>`:''}
+          </td>`:''}
+        </tr>`).join('')}
+        </tbody>
+      </table>`;
+
+    if (totalPages>1) {
+      document.getElementById('records-pagination').style.display='flex';
+      document.getElementById('pg-info').textContent=`Page ${meta.page} of ${meta.totalPages} · ${meta.total} records`;
+      document.getElementById('pg-prev').disabled=page<=1;
+      document.getElementById('pg-next').disabled=page>=totalPages;
+    }
+  } catch(e) { document.getElementById('records-table').innerHTML=`<div class="empty">Failed to load records</div>`; }
+}
+
+function clearFilters() {
+  ['f-type','f-category','f-from','f-to'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.value=el.tagName==='SELECT'?'':'';
+  });
+  loadRecords(1);
+}
+
+function openEditRecord(r) {
+  document.getElementById('er-id').value=r.id;
+  document.getElementById('er-amount').value=r.amount;
+  document.getElementById('er-type').value=r.type;
+  document.getElementById('er-category').value=r.category;
+  document.getElementById('er-date').value=r.date?.split('T')[0]||'';
+  document.getElementById('er-notes').value=r.notes||'';
+  document.getElementById('er-err').style.display='none';
+  openModal('modal-edit-record');
+}
+
+async function submitRecord() {
+  const amount=parseFloat(document.getElementById('ar-amount').value);
+  const type=document.getElementById('ar-type').value;
+  const category=document.getElementById('ar-category').value.trim();
+  const date=document.getElementById('ar-date').value;
+  const notes=document.getElementById('ar-notes').value.trim();
+  document.getElementById('ar-err').style.display='none';
+  if (!amount||!category||!date) return showMsg('ar-err','Amount, category and date are required');
+  try {
+    await api('POST','/records',{amount,type,category,date,notes:notes||undefined});
+    closeModal('modal-add-record');
+    ['ar-amount','ar-category','ar-date','ar-notes'].forEach(id=>document.getElementById(id).value='');
+    loadRecords(currentPage);
+  } catch(e) { showMsg('ar-err',e.message); }
+}
+
+async function submitEditRecord() {
+  const id=document.getElementById('er-id').value;
+  const amount=parseFloat(document.getElementById('er-amount').value);
+  const type=document.getElementById('er-type').value;
+  const category=document.getElementById('er-category').value.trim();
+  const date=document.getElementById('er-date').value;
+  const notes=document.getElementById('er-notes').value.trim();
+  document.getElementById('er-err').style.display='none';
+  try {
+    await api('PATCH',`/records/${id}`,{amount,type,category,date,notes:notes||undefined});
+    closeModal('modal-edit-record');
+    loadRecords(currentPage);
+  } catch(e) { showMsg('er-err',e.message); }
+}
+
+// ══ USERS ═════════════════════════════════════════════════════════════════════
+
+async function loadUsers() {
+  document.getElementById('users-table').innerHTML=`<div class="loader"><div class="spin"></div>loading...</div>`;
+  try {
+    const data = await api('GET','/users');
+    const users = data.users||data;
+    if (!users.length){document.getElementById('users-table').innerHTML=`<div class="empty">No users</div>`;return;}
+    document.getElementById('users-table').innerHTML=`
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody>
+        ${users.map(u=>`<tr>
+          <td class="bold">${u.name}</td>
+          <td>${u.email}</td>
+          <td><span class="badge ${u.role}">${u.role}</span></td>
+          <td><span class="badge ${u.status||'ACTIVE'}">${u.status||'ACTIVE'}</span></td>
+          <td>${fmtDate(u.createdAt)}</td>
+          <td style="display:flex;gap:6px;">
+            <button class="act-btn ok" onclick='openEditUser(${JSON.stringify(u)})'>Edit</button>
+            ${u.id!==me?.id?`<button class="act-btn danger" onclick="confirmDelete('user','${u.id}')">Delete</button>`:'<span style="color:var(--muted);font-size:10px;">you</span>'}
+          </td>
+        </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e){ document.getElementById('users-table').innerHTML=`<div class="empty">Failed to load users</div>`; }
+}
+
+function openEditUser(u) {
+  document.getElementById('eu-id').value=u.id;
+  document.getElementById('eu-name').value=u.name;
+  document.getElementById('eu-email').value=u.email;
+  document.getElementById('eu-role').value=u.role;
+  document.getElementById('eu-status').value=u.status||'ACTIVE';
+  document.getElementById('eu-err').style.display='none';
+  openModal('modal-edit-user');
+}
+
+async function submitAddUser() {
+  const name=document.getElementById('au-name').value.trim();
+  const email=document.getElementById('au-email').value.trim();
+  const pass=document.getElementById('au-pass').value;
+  const role=document.getElementById('au-role').value;
+  ['au-err','au-ok'].forEach(id=>document.getElementById(id).style.display='none');
+  if (!name||!email||!pass) return showMsg('au-err','All fields required');
+  try {
+    const d = await api('POST','/users',{name,email,password:pass,role});
+    showMsg('au-ok',`✓ User created`);
+    ['au-name','au-email','au-pass'].forEach(id=>document.getElementById(id).value='');
+    setTimeout(()=>{closeModal('modal-add-user');loadUsers();},1200);
+  } catch(e){ showMsg('au-err',e.message); }
+}
+
+async function submitEditUser() {
+  const id=document.getElementById('eu-id').value;
+  const name=document.getElementById('eu-name').value.trim();
+  const email=document.getElementById('eu-email').value.trim();
+  const role=document.getElementById('eu-role').value;
+  const status=document.getElementById('eu-status').value;
+  document.getElementById('eu-err').style.display='none';
+  try {
+    // Update name/email
+    await api('PATCH',`/users/${id}`,{name,email});
+    // Update role if changed
+    const orig = JSON.parse(document.querySelector(`[onclick*="${id}"]`)?.getAttribute('onclick')||'{}');
+    await api('PATCH',`/users/${id}/role`,{role});
+    await api('PATCH',`/users/${id}/status`,{status});
+    closeModal('modal-edit-user');
+    loadUsers();
+  } catch(e){ showMsg('eu-err',e.message); }
+}
+
+// ══ PROFILE ═══════════════════════════════════════════════════════════════════
+
+async function loadProfile() {
+  try {
+    const d = await api('GET','/auth/me');
+    const u = d.user||d;
+    document.getElementById('profile-info').innerHTML=`
+      <div style="display:grid;gap:14px;">
+        ${[['Name',u.name],['Email',u.email],['Role',u.role],['Status',u.status||'ACTIVE'],['Member since',fmtDate(u.createdAt)]].map(([k,v])=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+            <span style="font-size:11px;color:var(--muted2);font-family:'DM Mono',monospace;letter-spacing:1px;">${k}</span>
+            <span style="font-size:13px;font-weight:600;">${v}</span>
+          </div>`).join('')}
+      </div>`;
+  } catch(e){ document.getElementById('profile-info').innerHTML=`<div class="empty">Failed to load profile</div>`; }
+}
+
+// ══ DELETE CONFIRM ════════════════════════════════════════════════════════════
+
+function confirmDelete(type, id) {
+  document.getElementById('confirm-msg').textContent = type==='record'
+    ? 'Delete this financial record? It will be soft-deleted and removed from all views.'
+    : 'Delete this user? This action cannot be undone.';
+  pendingConfirm = {type, id};
+  openModal('modal-confirm');
+}
+
+async function confirmAction() {
+  if (!pendingConfirm) return;
+  const {type, id} = pendingConfirm;
+  try {
+    if (type==='record') { await api('DELETE',`/records/${id}`); closeModal('modal-confirm'); loadRecords(currentPage); }
+    if (type==='user') { await api('DELETE',`/users/${id}`); closeModal('modal-confirm'); loadUsers(); }
+  } catch(e) { closeModal('modal-confirm'); alert(e.message); }
+  pendingConfirm=null;
+}
+
+// ══ MODAL HELPERS ════════════════════════════════════════════════════════════
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+});
+
+// ══ UTILS ════════════════════════════════════════════════════════════════════
+
+function showMsg(id, msg) {
+  const el=document.getElementById(id);
+  el.textContent=msg; el.style.display='block';
+}
+
+function fmt(n) {
+  return '$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+
+// Set today's date as default for new record
+document.getElementById('ar-date').value = new Date().toISOString().split('T')[0];
+
+// Enter key on login
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter' && document.getElementById('auth-screen').style.display!=='none') {
+    document.getElementById('p-login').classList.contains('active') ? doLogin() : doRegister();
+  }
+});
+
+// ══ INIT ════════════════════════════════════════════════════════════════════
+
+if (token && me) startApp();
+</script>
+</body>
+</html>
